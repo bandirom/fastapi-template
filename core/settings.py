@@ -2,7 +2,7 @@ import secrets
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import BaseModel, Field, PostgresDsn
+from pydantic import BaseModel, Field, PostgresDsn, model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -10,15 +10,37 @@ class JwtTokenSettings(BaseModel):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 10
     ALGORITHM: str = "HS256"
-    JWT_SECRET_KEY: str = 'sad'
-    JWT_REFRESH_SECRET_KEY: str = 'xzc'
+    SECRET_KEY: str = Field(min_length=32)
+    REFRESH_SECRET_KEY: str = Field(min_length=32)
+
+    @model_validator(mode="after")
+    def secrets_must_differ(self):
+        if self.SECRET_KEY == self.REFRESH_SECRET_KEY:
+            raise ValueError("Access and refresh JWT secrets must differ")
+        return self
 
 
 class CorsSettings(BaseModel):
-    allow_origins: list[str] = ["*"]
+    allow_origins: list[str] = []
     allow_credentials: bool = True
-    allow_methods: list[str] = ["*"]
-    allow_headers: list[str] = ["*"]
+    allow_methods: list[str] = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+    allow_headers: list[str] = ["Authorization", "Content-Type"]
+
+
+class SwaggerSettings(BaseModel):
+    enabled: bool = False
+    docs_url: str = "/docs"
+    redoc_url: str = "/redoc"
+    openapi_url: str = "/api/openapi.json"
+    ui_parameters: dict[str, object] = Field(
+        default_factory=lambda: {
+            "deepLinking": True,
+            "displayRequestDuration": True,
+            "docExpansion": "list",
+            "filter": True,
+            "persistAuthorization": False,
+        }
+    )
 
 
 class Settings(BaseSettings):
@@ -29,6 +51,7 @@ class Settings(BaseSettings):
     jwt: JwtTokenSettings = Field(default_factory=JwtTokenSettings)
     secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
     cors: CorsSettings = Field(default_factory=CorsSettings)
+    swagger: SwaggerSettings = Field(default_factory=SwaggerSettings)
 
     class Config:
         env_nested_delimiter = "__"

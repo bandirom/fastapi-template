@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import FastAPI
+from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 
 from api.errors import AppException, app_exception_handler
@@ -14,21 +15,27 @@ logging.basicConfig(
 
 
 def get_application() -> FastAPI:
+    swagger_enabled = settings.DEBUG or settings.swagger.enabled
     application = FastAPI(
         title=settings.project_name,
-        openapi_url=f"/api/openapi.json",
+        docs_url=settings.swagger.docs_url if swagger_enabled else None,
+        redoc_url=settings.swagger.redoc_url if swagger_enabled else None,
+        openapi_url=settings.swagger.openapi_url if swagger_enabled else None,
+        swagger_ui_parameters=settings.swagger.ui_parameters,
         generate_unique_id_function=lambda route: f"{route.tags[0]}-{route.name}",
         lifespan=lifespan,
+        middleware=[
+            Middleware(
+                CORSMiddleware,
+                allow_origins=settings.cors.allow_origins,
+                allow_credentials=settings.cors.allow_credentials,
+                allow_methods=settings.cors.allow_methods,
+                allow_headers=settings.cors.allow_headers,
+            )
+        ],
     )
     application.include_router(v1_router, prefix='/api/v1')
     application.add_exception_handler(AppException, app_exception_handler)
-    application.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors.allow_origins,
-        allow_credentials=settings.cors.allow_credentials,
-        allow_methods=settings.cors.allow_methods,
-        allow_headers=settings.cors.allow_headers,
-    )
     return application
 
 

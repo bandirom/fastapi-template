@@ -2,6 +2,7 @@ import re
 from collections import defaultdict
 
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,12 +54,18 @@ class SignUpService:
     async def create_user(self) -> User:
         self.data.password = self.password_manager().get_hashed_password(self.data.password)
         user = User(**self.data.model_dump(), is_active=True)
-        await self.query.create_user(user)
+        try:
+            await self.query.create_user(user)
+        except IntegrityError as exc:
+            await self.query.session.rollback()
+            raise HTTPException(status_code=409, detail="Email is already registered") from exc
         return user
 
 
 class LoginService:
     password_manager = PasswordManager
+    # Perform comparable password-hashing work when the account does not exist.
+    dummy_password_hash = PasswordManager().get_hashed_password("timing-only-dummy-password")
 
     def __init__(self, session: AsyncSession, data: OAuth2PasswordRequestForm):
         self.data = data
@@ -67,11 +74,16 @@ class LoginService:
     async def authenticate(self) -> User:
         user = await self.query.get_user_by_email(self.data.username)
         if not user:
+            self.password_manager().verify_password(self.data.password, self.dummy_password_hash)
             raise ValidationError(ErrorCode.WRONG_CREDENTIALS)
-        if not self.password_manager().verify_password(self.data.password, user.password):
+        valid_password, updated_hash = self.password_manager().verify_and_update(self.data.password, user.password)
+        if not valid_password:
             raise ValidationError(ErrorCode.WRONG_CREDENTIALS)
         if not user.is_active:
             raise ValidationError(ErrorCode.NOT_ACTIVE)
+        if updated_hash:
+            user.password = updated_hash
+            await self.query.session.commit()
         return user
 
     async def generate_response(self, user: User) -> TokenResponse:
