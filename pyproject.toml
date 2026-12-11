@@ -4,43 +4,44 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "fastapi-template"
-version = "0.1.0"
+version = "0.2.0"
 description = "FastAPI template with JWT authentication, async PostgreSQL, and Alembic migrations"
 license = "MIT"
 authors = [
     {name = "Nazarii"}
 ]
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi ~=0.116",
-    "alembic ~=1.16",
-    "sqlalchemy ~=2.0",
-    "pydantic[email] ~=2.11",
-    "pydantic-settings ~=2.9",
-    "uvicorn[standard] ~=0.35",
-    "asyncpg ~=0.30.0",
+    "fastapi ~=0.167",
+    "alembic ~=1.20",
+    "sqlalchemy[asyncio] ~=2.1",
+    "pydantic[email] ~=2.14",
+    "pydantic-settings ~=2.16",
+    "uvicorn[standard] ~=0.56",
+    "asyncpg ~=0.32.0",
     "python-jose ~=3.5",
-    "cryptography ~=44.0",
-    "passlib[bcrypt] ~=1.7",
-    "python-multipart ~=0.0.20",
-    "python-slugify ~=8.0",
-    "httpx ~=0.28"
+    "cryptography ~=51.0",
+    "passlib[bcrypt] ~=1.9",
+    "python-multipart ~=0.0.34",
+    "python-slugify ~=9.2",
+    "httpx ~=0.29"
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest ~=8.4",
-    "pytest-mock ~=3.14",
-    "pytest-cov ~=6.2",
-    "pytest-asyncio ~=1.1",
-    "black ~=25.1",
-    "isort ~=6.0",
-    "freezegun ~=1.5"
+    "pytest ~=9.2",
+    "pytest-mock ~=3.17",
+    "pytest-cov ~=7.1",
+    "pytest-asyncio ~=1.5",
+    "pytest-freezer ~=0.4.9",
+    "black ~=26.12",
+    "isort ~=9.0",
+    "ruff ~=0.17"
 ]
 prod = [
-    "gunicorn ~=23.0"
+    "gunicorn ~=27.0"
 ]
 
 [tool.poetry]
