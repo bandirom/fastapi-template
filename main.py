@@ -42,7 +42,7 @@ def get_application() -> FastAPI:
             )
         ],
     )
-    application.include_router(v1_router, prefix='/api/v1')
+    application.include_router(v1_router, prefix="/api/v1")
     application.add_exception_handler(AppException, app_exception_handler)
     application.add_exception_handler(StarletteHTTPException, http_exception_handler)
     application.add_exception_handler(RequestValidationError, request_validation_exception_handler)
@@ -53,10 +53,10 @@ def get_application() -> FastAPI:
 app = get_application()
 
 
-if __name__ == '__main__' and settings.DEBUG:
+if __name__ == "__main__" and settings.DEBUG:
     from dotenv import load_dotenv
     from uvicorn import run
 
     load_dotenv()
 
-    run('main:app', host='0.0.0.0', port=8080, reload=True)
+    run("main:app", host="0.0.0.0", port=8080, reload=True)

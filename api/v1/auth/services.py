@@ -26,13 +26,13 @@ class SignUpService:
         password = self.data.password
         if len(password) < 8:
             errors.append({"field": "password", "message": "Password must be at least 8 characters long"})
-        if not re.search(r'[A-Z]', password):
+        if not re.search(r"[A-Z]", password):
             errors.append({"field": "password", "message": "Password must contain at least one uppercase letter"})
-        if not re.search(r'[a-z]', password):
+        if not re.search(r"[a-z]", password):
             errors.append({"field": "password", "message": "Password must contain at least one lowercase letter"})
-        if not re.search(r'[0-9]', password):
+        if not re.search(r"[0-9]", password):
             errors.append({"field": "password", "message": "Password must contain at least one digit"})
-        if not re.search(r'[^a-zA-Z0-9]', password):
+        if not re.search(r"[^a-zA-Z0-9]", password):
             errors.append({"field": "password", "message": "Password must contain at least one special character"})
         if self.data.password != self.data.password_confirm:
             errors.append({"field": "password_confirm", "message": "Passwords do not match"})

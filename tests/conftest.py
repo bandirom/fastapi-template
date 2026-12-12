@@ -55,12 +55,14 @@ async def create_test_database(admin_engine, test_db_name: str):
 
 async def drop_test_database(admin_engine, test_db_name: str):
     async with admin_engine.begin() as conn:
-        await conn.execute(text(f"""
+        await conn.execute(
+            text(f"""
             SELECT pg_terminate_backend(pg_stat_activity.pid)
             FROM pg_stat_activity
             WHERE pg_stat_activity.datname = '{test_db_name}'
               AND pid <> pg_backend_pid()
-        """))
+        """)
+        )
         await conn.execute(text(f'DROP DATABASE IF EXISTS "{test_db_name}"'))
     logger.debug(f"Database '{test_db_name}' deleted")
 
@@ -123,7 +125,7 @@ async def user(db_session):
         "first_name": "Margo",
         "last_name": "Robbie",
         "email": "margo.robbie@email.com",
-        "password": PasswordManager().get_hashed_password('tester26'),
+        "password": PasswordManager().get_hashed_password("tester26"),
         "is_active": True,
     }
 

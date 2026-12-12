@@ -16,7 +16,6 @@ class TokenPayload(BaseModel):
 
 
 class JwtService:
-
     def __init__(
         self,
         access_token_expire_minutes: int = None,

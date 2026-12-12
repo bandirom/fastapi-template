@@ -46,9 +46,9 @@ class SwaggerSettings(BaseModel):
 class Settings(BaseSettings):
     database_uri: PostgresDsn
     redis_url: str = "redis://localhost:6379/0"
-    project_name: str = 'Template'
+    project_name: str = "Template"
     DEBUG: bool = False
-    log_level: Literal['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'] = 'INFO'
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     jwt: JwtTokenSettings = Field(default_factory=JwtTokenSettings)
     secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
     cors: CorsSettings = Field(default_factory=CorsSettings)
@@ -56,7 +56,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_nested_delimiter = "__"
-        env_file = '.env'
+        env_file = ".env"
         env_prefix = ""
         extra = "ignore"
 

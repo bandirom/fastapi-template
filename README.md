@@ -120,8 +120,8 @@ from db.models import User
 
 
 async def get_users(session: AsyncSession):
-  result = await session.execute(select(User))
-  return result.scalars().all()
+    result = await session.execute(select(User))
+    return result.scalars().all()
 ```
 
 ---
