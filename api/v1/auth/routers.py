@@ -1,18 +1,10 @@
-from api.services.base_router import BaseRouter
+from fastapi import APIRouter
+
 from api.v1.auth import views
 
+router = APIRouter(tags=["auth"])
 
-class AuthRouter(BaseRouter):
 
-    def __init__(self):
-        super().__init__()
-        self._router.add_api_route(
-            path='/sign-up',
-            endpoint=views.sign_up_view,
-            methods=['POST'],
-        )
-        self._router.add_api_route(
-            path='/sign-in',
-            endpoint=views.sign_in_view,
-            methods=['POST'],
-        )
+router.add_api_route("/sign-up", views.sign_up_view, methods=["POST"])
+router.add_api_route("/sign-in", views.sign_in_view, methods=["POST"])
+router.add_api_route("/refresh", views.refresh_view, methods=["POST"])

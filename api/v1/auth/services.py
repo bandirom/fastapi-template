@@ -1,12 +1,10 @@
 import re
-from collections import defaultdict
 
-from fastapi import HTTPException
-from sqlalchemy.exc import IntegrityError
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.errors import ErrorCode, ValidationError
+from api.errors import AppException, ErrorCode
 from api.services.security import JwtService, PasswordManager
 from api.v1.auth.schemas import TokenResponse, UserSignUpSchema
 from db.models import User
@@ -23,32 +21,31 @@ class SignUpService:
     async def _is_email_exists(self) -> bool:
         return await self.query.is_email_exists(self.data.email)
 
-    async def validate_password(self) -> defaultdict[str, list]:
-        errors = defaultdict[str, list](list)
+    def validate_password(self) -> list[dict[str, str]]:
+        errors: list[dict[str, str]] = []
         password = self.data.password
         if len(password) < 8:
-            errors['password'].append("Password must be at least 8 characters long")
+            errors.append({"field": "password", "message": "Password must be at least 8 characters long"})
         if not re.search(r'[A-Z]', password):
-            errors['password'].append("Password must contain at least one uppercase letter")
+            errors.append({"field": "password", "message": "Password must contain at least one uppercase letter"})
         if not re.search(r'[a-z]', password):
-            errors['password'].append("Password must contain at least one lowercase letter")
+            errors.append({"field": "password", "message": "Password must contain at least one lowercase letter"})
         if not re.search(r'[0-9]', password):
-            errors['password'].append("Password must contain at least one digit")
+            errors.append({"field": "password", "message": "Password must contain at least one digit"})
         if not re.search(r'[^a-zA-Z0-9]', password):
-            errors['password'].append("Password must contain at least one special character")
+            errors.append({"field": "password", "message": "Password must contain at least one special character"})
         if self.data.password != self.data.password_confirm:
-            errors['password_confirm'].append("Passwords do not match")
+            errors.append({"field": "password_confirm", "message": "Passwords do not match"})
         return errors
 
-    async def validate(self, raise_exception: bool = True) -> list[dict]:
-        errors: list[dict] = []
-
+    async def validate(self, raise_exception: bool = True) -> list[dict[str, str]]:
         if await self._is_email_exists():
-            errors.append({'email': 'User with this email already exist'})
-        if password_errors := await self.validate_password():
-            errors.append(password_errors)
+            if raise_exception:
+                raise AppException(ErrorCode.EMAIL_ALREADY_EXISTS)
+            return [{"field": "email", "message": ErrorCode.EMAIL_ALREADY_EXISTS.message}]
+        errors = self.validate_password()
         if errors and raise_exception:
-            raise HTTPException(status_code=400, detail=errors)
+            raise AppException(ErrorCode.INVALID_SIGNUP, fields=errors)
         return errors
 
     async def create_user(self) -> User:
@@ -58,7 +55,7 @@ class SignUpService:
             await self.query.create_user(user)
         except IntegrityError as exc:
             await self.query.session.rollback()
-            raise HTTPException(status_code=409, detail="Email is already registered") from exc
+            raise AppException(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
         return user
 
 
@@ -76,11 +73,11 @@ class LoginService:
         manager = self.password_manager()
         if not user:
             manager.verify_password(self.data.password, self.dummy_password_hash)
-            raise ValidationError(ErrorCode.WRONG_CREDENTIALS)
+            raise AppException(ErrorCode.WRONG_CREDENTIALS)
         if not manager.verify_password(self.data.password, user.password):
-            raise ValidationError(ErrorCode.WRONG_CREDENTIALS)
+            raise AppException(ErrorCode.WRONG_CREDENTIALS)
         if not user.is_active:
-            raise ValidationError(ErrorCode.NOT_ACTIVE)
+            raise AppException(ErrorCode.NOT_ACTIVE)
         return user
 
     async def generate_response(self, user: User) -> TokenResponse:

@@ -32,8 +32,8 @@ async def test_user_not_found(client: "AsyncClient"):
         data={"username": "notfound@example.com", "password": "whatever"},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    assert response.status_code == 400
-    assert response.json()["code"] == ErrorCode.WRONG_CREDENTIALS.code
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == ErrorCode.WRONG_CREDENTIALS.code
 
 
 @pytest.mark.asyncio
@@ -47,5 +47,5 @@ async def test_inactive_user(client: "AsyncClient", user, db_session):
         data={"username": user.email, "password": "tester26"},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    assert response.status_code == 400
-    assert response.json()["code"] == ErrorCode.NOT_ACTIVE.code
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == ErrorCode.NOT_ACTIVE.code

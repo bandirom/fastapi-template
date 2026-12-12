@@ -43,9 +43,9 @@ async def test_duplicate_email_signup(client: "AsyncClient", user: "User"):
     }
 
     response = await client.post(SIGN_UP_ENDPOINT, json=payload)
-    assert response.status_code == 400
-    detail = response.json()["detail"]
-    assert {"email": "User with this email already exist"} in detail
+    assert response.status_code == 409
+    error = response.json()["error"]
+    assert error["code"] == "users.email_already_exists"
 
 
 @pytest.mark.asyncio
@@ -59,6 +59,7 @@ async def test_passwords_do_not_match(client: "AsyncClient"):
     }
 
     response = await client.post(SIGN_UP_ENDPOINT, json=payload)
-    assert response.status_code == 400
-    detail = response.json()["detail"]
-    assert any("password_confirm" in e and "Passwords do not match" in e["password_confirm"] for e in detail)
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "users.invalid_signup"
+    assert any(e["field"] == "password_confirm" and e["message"] == "Passwords do not match" for e in error["fields"])

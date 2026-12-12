@@ -1,10 +1,18 @@
 import logging
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 
-from api.errors import AppException, app_exception_handler
+from api.errors import (
+    AppException,
+    app_exception_handler,
+    http_exception_handler,
+    request_validation_exception_handler,
+    unhandled_exception_handler,
+)
 from api.v1.routers import router as v1_router
 from core import lifespan, settings
 
@@ -36,6 +44,9 @@ def get_application() -> FastAPI:
     )
     application.include_router(v1_router, prefix='/api/v1')
     application.add_exception_handler(AppException, app_exception_handler)
+    application.add_exception_handler(StarletteHTTPException, http_exception_handler)
+    application.add_exception_handler(RequestValidationError, request_validation_exception_handler)
+    application.add_exception_handler(Exception, unhandled_exception_handler)
     return application
 
 

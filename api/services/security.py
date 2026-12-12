@@ -2,10 +2,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from jose import jwt
-from pydantic import BaseModel
 from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
 from pwdlib.hashers.argon2 import Argon2Hasher
+from pydantic import BaseModel
 
 from core import settings
 
@@ -60,9 +60,7 @@ class JwtService:
 
 
 class PasswordManager:
-    password_context = PasswordHash(
-        (Argon2Hasher(time_cost=2, memory_cost=19 * 1024, parallelism=1),)
-    )
+    password_context = PasswordHash((Argon2Hasher(time_cost=2, memory_cost=19 * 1024, parallelism=1),))
 
     def get_hashed_password(self, password: str) -> str:
         return self.password_context.hash(password)
