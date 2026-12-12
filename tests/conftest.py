@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from api.services.dependencies.session import get_session
+from api.services.dependencies.redis import get_redis
 from api.services.security import PasswordManager
 from core import settings
 from db.models import Base, User
@@ -22,6 +23,15 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 TEST_DB_SUFFIX = "_TEST"
+
+
+class FakeRedis:
+    def __init__(self):
+        self.counters: dict[str, int] = {}
+
+    async def increment_with_expiry(self, key: str, window_seconds: int) -> int:
+        self.counters[key] = self.counters.get(key, 0) + 1
+        return self.counters[key]
 
 
 @pytest.fixture(scope="session")
@@ -91,10 +101,16 @@ async def db_session(test_engine) -> AsyncGenerator["AsyncSession", None]:
 
 @pytest.fixture(scope="function")
 async def client(db_session: "AsyncSession") -> AsyncGenerator[AsyncClient, None]:
+    fake_redis = FakeRedis()
+
     async def override_get_db():
         yield db_session
 
+    async def override_get_redis():
+        return fake_redis
+
     app.dependency_overrides[get_session] = override_get_db
+    app.dependency_overrides[get_redis] = override_get_redis
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac

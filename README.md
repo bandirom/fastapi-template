@@ -25,6 +25,7 @@ poetry install --extras dev
 
 ```dotenv
 DATABASE_URI=postgresql+asyncpg://develop:develop@localhost/develop
+REDIS_URL=redis://localhost:6379/0
 POSTGRES_USER=develop
 POSTGRES_PASSWORD=develop
 POSTGRES_DB=develop
@@ -36,6 +37,9 @@ CORS__ALLOW_ORIGINS='["http://localhost:3000"]'
 
 Swagger is enabled when `DEBUG=true`. To enable it in a non-debug environment,
 set `SWAGGER__ENABLED=true`.
+
+Redis is required for the shared authentication rate limits. The app checks the
+Redis connection at startup and uses the configured `REDIS_URL`.
 
 For a local app process connecting to the Compose database, keep `localhost` in
 `DATABASE_URI`. For the app running inside Compose, use the Compose service name

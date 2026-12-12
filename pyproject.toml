@@ -24,6 +24,7 @@ dependencies = [
     "python-jose ~=3.5",
     "cryptography ~=51.0",
     "pwdlib[argon2] ~=0.4.2",
+    "redis ~=8.2.0",
     "python-multipart ~=0.0.34",
     "python-slugify ~=9.2",
     "httpx ~=0.29"
