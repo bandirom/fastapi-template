@@ -45,6 +45,7 @@ class SwaggerSettings(BaseModel):
 
 class Settings(BaseSettings):
     database_uri: PostgresDsn
+    redis_url: str = "redis://localhost:6379/0"
     project_name: str = 'Template'
     DEBUG: bool = False
     log_level: Literal['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'] = 'INFO'
