@@ -1,5 +1,6 @@
 import logging
-from typing import TYPE_CHECKING, AsyncGenerator
+from collections.abc import AsyncGenerator
+from typing import TYPE_CHECKING
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -68,7 +69,7 @@ async def drop_test_database(admin_engine, test_db_name: str):
 
 
 @pytest.fixture(scope="session")
-async def test_engine(test_db_uri, test_db_name) -> AsyncGenerator["AsyncEngine", None]:
+async def test_engine(test_db_uri, test_db_name) -> AsyncGenerator[AsyncEngine]:
     admin_engine = create_async_engine(
         url=settings.database_uri.unicode_string(),
         echo=True,
@@ -83,7 +84,7 @@ async def test_engine(test_db_uri, test_db_name) -> AsyncGenerator["AsyncEngine"
 
 
 @pytest.fixture(scope="session", autouse=True)
-async def prepare_database(test_engine) -> AsyncGenerator[None, None]:
+async def prepare_database(test_engine) -> AsyncGenerator[None]:
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
@@ -92,7 +93,7 @@ async def prepare_database(test_engine) -> AsyncGenerator[None, None]:
 
 
 @pytest.fixture(scope="function")
-async def db_session(test_engine) -> AsyncGenerator["AsyncSession", None]:
+async def db_session(test_engine) -> AsyncGenerator[AsyncSession]:
     _sessionmaker = async_sessionmaker(bind=test_engine, expire_on_commit=False, autocommit=False, autoflush=False)
     async with test_engine.connect() as connection:
         transaction = await connection.begin()
@@ -102,7 +103,7 @@ async def db_session(test_engine) -> AsyncGenerator["AsyncSession", None]:
 
 
 @pytest.fixture(scope="function")
-async def client(db_session: "AsyncSession") -> AsyncGenerator[AsyncClient, None]:
+async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient]:
     fake_redis = FakeRedis()
 
     async def override_get_db():

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -39,7 +39,7 @@ class JwtService:
         return self.__get_encoded_jwt(subject, self.refresh_token_expire, self.refresh_token_secret_key)
 
     def __get_encoded_jwt(self, subject: str, expires_minutes: int, secret_key: str) -> str:
-        expires_delta = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
+        expires_delta = datetime.now(UTC) + timedelta(minutes=expires_minutes)
         to_encode = {"exp": expires_delta, "sub": str(subject)}
         encoded_jwt = jwt.encode(
             payload=to_encode,

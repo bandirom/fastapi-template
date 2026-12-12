@@ -8,7 +8,7 @@ from core.settings import settings
 
 
 @asynccontextmanager
-async def lifespan(app: "FastAPI"):
+async def lifespan(app: FastAPI):
     """
     Lifespan context manager for FastAPI application.
     Useful for initializing and cleaning up resources.

@@ -1,4 +1,3 @@
-from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +14,7 @@ class UserQueryService:
         result = await self.session.execute(query)
         return result.scalars().first()
 
-    async def get_user_by_email(self, email: str) -> Optional[User]:
+    async def get_user_by_email(self, email: str) -> User | None:
         query = select(User).where(User.email == email)
         result = await self.session.execute(query)
         return result.scalars().first()

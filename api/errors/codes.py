@@ -31,7 +31,7 @@ class ErrorCode(Enum):
         self.message = message
 
     @classmethod
-    def for_http_status(cls, status_code: int) -> "ErrorCode":
+    def for_http_status(cls, status_code: int) -> ErrorCode:
         return {
             400: cls.BAD_REQUEST,
             401: cls.AUTHENTICATION_REQUIRED,

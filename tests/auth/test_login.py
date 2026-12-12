@@ -13,7 +13,7 @@ LOGIN_ENDPOINT = "/api/v1/auth/sign-in"
 
 
 @pytest.mark.asyncio
-async def test_successful_login(client: "AsyncClient", user: "User"):
+async def test_successful_login(client: AsyncClient, user: User):
     response = await client.post(
         LOGIN_ENDPOINT,
         data={"username": user.email, "password": "tester26"},
@@ -26,7 +26,7 @@ async def test_successful_login(client: "AsyncClient", user: "User"):
 
 
 @pytest.mark.asyncio
-async def test_user_not_found(client: "AsyncClient"):
+async def test_user_not_found(client: AsyncClient):
     response = await client.post(
         LOGIN_ENDPOINT,
         data={"username": "notfound@example.com", "password": "whatever"},
@@ -37,7 +37,7 @@ async def test_user_not_found(client: "AsyncClient"):
 
 
 @pytest.mark.asyncio
-async def test_inactive_user(client: "AsyncClient", user, db_session):
+async def test_inactive_user(client: AsyncClient, user, db_session):
     user.is_active = False
     db_session.add(user)
     await db_session.commit()
