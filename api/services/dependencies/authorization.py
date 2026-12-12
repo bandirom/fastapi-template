@@ -2,8 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError
-from jose.exceptions import ExpiredSignatureError
+from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 from pydantic import ValidationError
 
 from api.errors import AppException, ErrorCode
@@ -25,7 +24,7 @@ async def get_current_user(session: SessionDep, token: TokenDep) -> User:
         payload = JwtService().decode_token(token)
     except ExpiredSignatureError:
         raise AppException(ErrorCode.TOKEN_EXPIRED)
-    except (JWTError, ValidationError):
+    except (InvalidTokenError, ValidationError):
         raise AppException(ErrorCode.TOKEN_INVALID)
     user = await UserQueryService(session).get_user_by_id(payload.sub)
     if not user:

@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordRequestForm
-from jose import JWTError
+from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
 
 from api.errors import AppException, ErrorCode
@@ -34,7 +34,7 @@ async def refresh_view(data: RefreshTokenRequest, session: SessionDep) -> TokenR
     service = JwtService()
     try:
         payload = service.decode_refresh_token(data.refresh_token)
-    except (JWTError, ValidationError):
+    except (InvalidTokenError, ValidationError):
         raise AppException(ErrorCode.TOKEN_INVALID)
     user = await UserQueryService(session).get_user_by_id(payload.sub)
     if not user or not user.is_active:

@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from jose import jwt
+import jwt
 from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
 from pwdlib.hashers.argon2 import Argon2Hasher
@@ -21,11 +21,10 @@ class JwtService:
         self,
         access_token_expire_minutes: int = None,
         refresh_token_expire_minutes: int = None,
-        algorithm: str = None,
     ):
         self.access_token_expire = access_token_expire_minutes or settings.jwt.ACCESS_TOKEN_EXPIRE_MINUTES
         self.refresh_token_expire = refresh_token_expire_minutes or settings.jwt.REFRESH_TOKEN_EXPIRE_MINUTES
-        self.algorithm = algorithm or settings.jwt.ALGORITHM
+        self.algorithm = settings.jwt.ALGORITHM
         self.access_token_secret_key = settings.jwt.SECRET_KEY
         self.refresh_token_secret_key = settings.jwt.REFRESH_SECRET_KEY
 
@@ -44,7 +43,7 @@ class JwtService:
         expires_delta = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
         to_encode = {"exp": expires_delta, "sub": str(subject)}
         encoded_jwt = jwt.encode(
-            claims=to_encode,
+            payload=to_encode,
             key=secret_key,
             algorithm=self.algorithm,
         )

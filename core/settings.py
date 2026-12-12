@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings
 class JwtTokenSettings(BaseModel):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 10
-    ALGORITHM: str = "HS256"
+    ALGORITHM: Literal["HS256"] = "HS256"
     SECRET_KEY: str = Field(min_length=32)
     REFRESH_SECRET_KEY: str = Field(min_length=32)
 
