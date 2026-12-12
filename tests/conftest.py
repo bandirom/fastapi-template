@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from api.services.dependencies.session import get_session
 from api.services.dependencies.redis import get_redis
+from api.services.dependencies.session import get_session
 from api.services.security import PasswordManager
 from core import settings
 from db.models import Base, User

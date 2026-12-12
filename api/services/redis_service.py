@@ -1,6 +1,5 @@
 from redis.asyncio import Redis
 
-
 _INCREMENT_WITH_EXPIRY = """
 local count = redis.call('INCR', KEYS[1])
 if count == 1 then

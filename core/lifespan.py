@@ -2,9 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from api.services.redis_service import RedisService
 from core.db import engine
 from core.settings import settings
-from api.services.redis_service import RedisService
 
 
 @asynccontextmanager

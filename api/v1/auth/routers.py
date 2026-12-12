@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from api.v1.auth import views
 from api.services.rate_limit import enforce_auth_rate_limit
+from api.v1.auth import views
 
 router = APIRouter(tags=["auth"])
 
