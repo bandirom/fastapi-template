@@ -4,8 +4,8 @@ from typing import Any
 from jose import jwt
 from pydantic import BaseModel
 from pwdlib import PasswordHash
+from pwdlib.exceptions import UnknownHashError
 from pwdlib.hashers.argon2 import Argon2Hasher
-from pwdlib.hashers.bcrypt import BcryptHasher
 
 from core import settings
 
@@ -60,20 +60,17 @@ class JwtService:
 
 
 class PasswordManager:
-    # First hasher is used for new hashes; bcrypt remains enabled only to
-    # verify and transparently upgrade existing password hashes.
     password_context = PasswordHash(
-        (
-            Argon2Hasher(time_cost=2, memory_cost=19 * 1024, parallelism=1),
-            BcryptHasher(),
-        )
+        (Argon2Hasher(time_cost=2, memory_cost=19 * 1024, parallelism=1),)
     )
 
     def get_hashed_password(self, password: str) -> str:
         return self.password_context.hash(password)
 
     def verify_password(self, password: str, hashed_pass: str) -> bool:
-        return self.password_context.verify(password, hashed_pass)
-
-    def verify_and_update(self, password: str, hashed_pass: str) -> tuple[bool, str | None]:
-        return self.password_context.verify_and_update(password, hashed_pass)
+        try:
+            return self.password_context.verify(password, hashed_pass)
+        except UnknownHashError:
+            # Unsupported legacy hashes (such as bcrypt after its removal) are
+            # treated as failed credentials rather than server errors.
+            return False

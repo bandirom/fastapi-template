@@ -73,17 +73,14 @@ class LoginService:
 
     async def authenticate(self) -> User:
         user = await self.query.get_user_by_email(self.data.username)
+        manager = self.password_manager()
         if not user:
-            self.password_manager().verify_password(self.data.password, self.dummy_password_hash)
+            manager.verify_password(self.data.password, self.dummy_password_hash)
             raise ValidationError(ErrorCode.WRONG_CREDENTIALS)
-        valid_password, updated_hash = self.password_manager().verify_and_update(self.data.password, user.password)
-        if not valid_password:
+        if not manager.verify_password(self.data.password, user.password):
             raise ValidationError(ErrorCode.WRONG_CREDENTIALS)
         if not user.is_active:
             raise ValidationError(ErrorCode.NOT_ACTIVE)
-        if updated_hash:
-            user.password = updated_hash
-            await self.query.session.commit()
         return user
 
     async def generate_response(self, user: User) -> TokenResponse:
