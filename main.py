@@ -7,7 +7,7 @@ from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 
 from api.errors import (
-    AppException,
+    AppError,
     app_exception_handler,
     http_exception_handler,
     request_validation_exception_handler,
@@ -43,7 +43,7 @@ def get_application() -> FastAPI:
         ],
     )
     application.include_router(v1_router, prefix="/api/v1")
-    application.add_exception_handler(AppException, app_exception_handler)
+    application.add_exception_handler(AppError, app_exception_handler)
     application.add_exception_handler(StarletteHTTPException, http_exception_handler)
     application.add_exception_handler(RequestValidationError, request_validation_exception_handler)
     application.add_exception_handler(Exception, unhandled_exception_handler)

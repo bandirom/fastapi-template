@@ -47,4 +47,4 @@ USER $USER
 
 ENTRYPOINT ["/app/docker/docker-entrypoint.sh"]
 
-CMD ["gunicorn", "-c", "core/gunicorn.conf.py", "main:app"]
+CMD ["gunicorn", "-c", "core/gunicorn_conf.py", "main:app"]

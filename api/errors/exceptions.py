@@ -1,7 +1,7 @@
 from .codes import ErrorCode
 
 
-class AppException(Exception):
+class AppError(Exception):
     def __init__(self, error_code: ErrorCode, *, fields: list[dict[str, str]] | None = None):
         self.error_code = error_code
         self.fields = fields

@@ -5,7 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
 
-from api.errors import AppException, ErrorCode
+from api.errors import AppError, ErrorCode
 from api.services.dependencies.session import SessionDep
 from api.services.security import JwtService
 from db.queries.user import UserQueryService
@@ -35,10 +35,10 @@ async def refresh_view(data: RefreshTokenRequest, session: SessionDep) -> TokenR
     try:
         payload = service.decode_refresh_token(data.refresh_token)
     except InvalidTokenError, ValidationError:
-        raise AppException(ErrorCode.TOKEN_INVALID)
+        raise AppError(ErrorCode.TOKEN_INVALID) from None
     user = await UserQueryService(session).get_user_by_id(payload.sub)
     if not user or not user.is_active:
-        raise AppException(ErrorCode.TOKEN_INVALID)
+        raise AppError(ErrorCode.TOKEN_INVALID)
     return TokenResponse(
         access_token=service.create_access_token(payload.sub),
         refresh_token=service.create_refresh_token(payload.sub),

@@ -4,7 +4,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.errors import AppException, ErrorCode
+from api.errors import AppError, ErrorCode
 from api.services.security import JwtService, PasswordManager
 from api.v1.auth.schemas import TokenResponse, UserSignUpSchema
 from db.models import User
@@ -41,11 +41,11 @@ class SignUpService:
     async def validate(self, raise_exception: bool = True) -> list[dict[str, str]]:
         if await self._is_email_exists():
             if raise_exception:
-                raise AppException(ErrorCode.EMAIL_ALREADY_EXISTS)
+                raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
             return [{"field": "email", "message": ErrorCode.EMAIL_ALREADY_EXISTS.message}]
         errors = self.validate_password()
         if errors and raise_exception:
-            raise AppException(ErrorCode.INVALID_SIGNUP, fields=errors)
+            raise AppError(ErrorCode.INVALID_SIGNUP, fields=errors)
         return errors
 
     async def create_user(self) -> User:
@@ -55,7 +55,7 @@ class SignUpService:
             await self.query.create_user(user)
         except IntegrityError as exc:
             await self.query.session.rollback()
-            raise AppException(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
+            raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
         return user
 
 
@@ -73,11 +73,11 @@ class LoginService:
         manager = self.password_manager()
         if not user:
             manager.verify_password(self.data.password, self.dummy_password_hash)
-            raise AppException(ErrorCode.WRONG_CREDENTIALS)
+            raise AppError(ErrorCode.WRONG_CREDENTIALS)
         if not manager.verify_password(self.data.password, user.password):
-            raise AppException(ErrorCode.WRONG_CREDENTIALS)
+            raise AppError(ErrorCode.WRONG_CREDENTIALS)
         if not user.is_active:
-            raise AppException(ErrorCode.NOT_ACTIVE)
+            raise AppError(ErrorCode.NOT_ACTIVE)
         return user
 
     async def generate_response(self, user: User) -> TokenResponse:

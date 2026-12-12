@@ -1,5 +1,5 @@
 from .codes import ErrorCode
-from .exceptions import AppException
+from .exceptions import AppError
 from .handlers import (
     app_exception_handler,
     http_exception_handler,
@@ -9,7 +9,7 @@ from .handlers import (
 
 __all__ = [
     "ErrorCode",
-    "AppException",
+    "AppError",
     "app_exception_handler",
     "http_exception_handler",
     "request_validation_exception_handler",

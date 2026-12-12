@@ -6,7 +6,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from api.errors.codes import ErrorCode
-from api.errors.exceptions import AppException
+from api.errors.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ def _error_response(
 
 
 async def app_exception_handler(request: Request, exc: Exception) -> Response:
-    if not isinstance(exc, AppException):
+    if not isinstance(exc, AppError):
         raise exc
     return _error_response(exc.error_code, fields=exc.fields)
 

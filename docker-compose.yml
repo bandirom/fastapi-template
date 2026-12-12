@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: ./docker/Dockerfile
-    command: ["gunicorn", "-c", "core/gunicorn.conf.py", "main:app"]
+    command: ["gunicorn", "-c", "core/gunicorn_conf.py", "main:app"]
     env_file:
       - path: .env
         required: false
