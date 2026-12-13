@@ -37,12 +37,12 @@ class FakeRedis:
 
 @pytest.fixture(scope="session")
 def test_db_name() -> str:
-    return settings.database_uri.path.split("/")[-1] + TEST_DB_SUFFIX
+    return settings.postgres.db + TEST_DB_SUFFIX
 
 
 @pytest.fixture(scope="session")
 def test_db_uri() -> str:
-    return settings.database_uri.unicode_string() + TEST_DB_SUFFIX
+    return settings.postgres.build_database_uri(settings.postgres.db + TEST_DB_SUFFIX).unicode_string()
 
 
 async def create_test_database(admin_engine, test_db_name: str):

@@ -12,11 +12,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  DATABASE_URI: postgresql+asyncpg://fastapi:postgres_password@localhost:5432/template
-  JWT__SECRET_KEY: ci-access-token-secret-12345678901234567890
-  JWT__REFRESH_SECRET_KEY: ci-refresh-token-secret-12345678901234567890
-
 jobs:
   tests:
     name: Testing and linting

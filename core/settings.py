@@ -1,9 +1,10 @@
 import secrets
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import quote
 
-from pydantic import BaseModel, Field, PostgresDsn, model_validator
-from pydantic_settings import BaseSettings
+from pydantic import BaseModel, Field, PostgresDsn, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class JwtTokenSettings(BaseModel):
@@ -49,8 +50,32 @@ class SwaggerSettings(BaseModel):
     )
 
 
+class PostgresSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="POSTGRES_", extra="ignore")
+
+    user: str = Field(min_length=1)
+    password: SecretStr
+    db: str = Field(min_length=1)
+    host: str = "localhost"
+    port: int = Field(default=5432, ge=1, le=65535)
+
+    @property
+    def database_uri(self) -> PostgresDsn:
+        return self.build_database_uri(self.db)
+
+    def build_database_uri(self, database_name: str) -> PostgresDsn:
+        return PostgresDsn.build(
+            scheme="postgresql+asyncpg",
+            username=quote(self.user, safe=""),
+            password=quote(self.password.get_secret_value(), safe=""),
+            host=self.host,
+            port=self.port,
+            path=quote(database_name, safe=""),
+        )
+
+
 class Settings(BaseSettings):
-    database_uri: PostgresDsn
+    postgres: PostgresSettings = Field(default_factory=PostgresSettings)
     redis_url: str = "redis://localhost:6379/0"
     project_name: str = "Template"
     DEBUG: bool = False
@@ -61,11 +86,11 @@ class Settings(BaseSettings):
     cors: CorsSettings = Field(default_factory=CorsSettings)
     swagger: SwaggerSettings = Field(default_factory=SwaggerSettings)
 
-    class Config:
-        env_nested_delimiter = "__"
-        env_file = ".env"
-        env_prefix = ""
-        extra = "ignore"
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="", extra="ignore", env_nested_delimiter="__")
+
+    @property
+    def database_uri(self) -> PostgresDsn:
+        return self.postgres.database_uri
 
 
 @lru_cache

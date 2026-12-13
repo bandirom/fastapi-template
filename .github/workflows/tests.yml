@@ -7,7 +7,11 @@ permissions:
   contents: read
 
 env:
-  DATABASE_URI: postgresql+asyncpg://fastapi:postgres_password@localhost:5432/template
+  POSTGRES_USER: fastapi
+  POSTGRES_PASSWORD: postgres_password
+  POSTGRES_DB: template
+  POSTGRES_HOST: localhost
+  POSTGRES_PORT: 5432
   JWT__SECRET_KEY: ci-access-token-secret-12345678901234567890
   JWT__REFRESH_SECRET_KEY: ci-refresh-token-secret-12345678901234567890
 

@@ -33,7 +33,8 @@ REDIS_URL=redis://localhost:6379/0
 POSTGRES_USER=develop
 POSTGRES_PASSWORD=develop
 POSTGRES_DB=develop
-DATABASE_URI=postgresql+asyncpg://$POSTGRES_USER:$POSTGRES_PASSWORD@localhost/$POSTGRES_DB
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
 DEBUG=true
 JWT__SECRET_KEY=replace-with-first-openssl-output
 JWT__REFRESH_SECRET_KEY=replace-with-second-openssl-output
@@ -51,9 +52,12 @@ set `SWAGGER__ENABLED=true`.
 Redis is required for the shared authentication rate limits. The app checks the
 Redis connection at startup and uses the configured `REDIS_URL`.
 
-For a local app process connecting to the Compose database, keep `localhost` in
-`DATABASE_URI`. For the app running inside Compose, use the Compose service name
-`db` as the host; see the command below.
+`PostgresSettings` groups the `POSTGRES_USER`, `POSTGRES_PASSWORD`,
+`POSTGRES_DB`, `POSTGRES_HOST`, and `POSTGRES_PORT` values. Root `Settings`
+exposes the composed async PostgreSQL URL as `database_uri`. Special characters
+in the username, password, and database name are URL-encoded during construction.
+Use `POSTGRES_HOST=localhost` when running the app on your machine; Compose sets
+it to the `db` service name for the container.
 
 Passwords are stored with Argon2id, which generates and stores a unique random
 salt as part of each encoded password hash. Existing bcrypt-only accounts need
@@ -136,9 +140,16 @@ alembic upgrade head
 ## Run tests
 
 Tests need a PostgreSQL database and a database role with permission to create
-and drop databases. Set `DATABASE_URI` to a dedicated test PostgreSQL instance;
-the test fixtures create a temporary database with a `_TEST` suffix and remove
-it after the session. Then run:
+and drop databases. Set the `POSTGRES_*` settings to a dedicated test PostgreSQL
+instance; the test fixtures create a temporary database with a `_TEST` suffix
+and remove it after the session. For the included Compose database, first create
+`.env` from the example above and start PostgreSQL:
+
+```shell
+docker compose up -d db
+```
+
+Then run:
 
 ```shell
 poetry run pytest --cov=api --cov=core --cov=db --cov-report=term-missing --cov-report=xml
@@ -186,11 +197,12 @@ async def get_users(session: AsyncSession):
 
 ### Local development with docker compose
 
-Run the complete stack in containers by overriding the database URL host with
-`db`. URL-encode special characters in the database password.
+Run the complete stack in containers. Compose sets `POSTGRES_HOST=db` for the
+app container; the settings construct the async database URL from the
+`POSTGRES_*` values.
 
 ```shell
-DATABASE_URI=postgresql+asyncpg://develop:develop@db/develop docker compose up -d --build
+docker compose up -d --build
 ```
 
 ### Production
@@ -200,7 +212,9 @@ DATABASE_URI=postgresql+asyncpg://develop:develop@db/develop docker compose up -
 docker build -t fastapi-project -f docker/Dockerfile .
 ```
 
-* (Optional) Run container
+* (Optional) Run container. Set `POSTGRES_HOST` in `.env` to the database
+  hostname reachable from the container; `localhost` refers to the container
+  itself.
 ```shell
 docker run --rm -it --env-file .env -p 8080:8080 --name fastapi-project fastapi-project
 ```

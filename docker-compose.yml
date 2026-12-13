@@ -8,7 +8,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URI: ${DATABASE_URI:?Set DATABASE_URI for the Compose database}
+      POSTGRES_HOST: db
       REDIS_URL: redis://redis:6379/0
     depends_on:
       db:
