@@ -81,7 +81,6 @@ jobs:
   migrations:
     name: Alembic migration check
     needs: pytest
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     services:
       postgres:
