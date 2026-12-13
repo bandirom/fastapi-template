@@ -36,8 +36,6 @@ dev = [
     "pytest-cov ~=7.1",
     "pytest-asyncio ~=1.5",
     "pytest-freezer ~=0.4.9",
-    "black ~=26.12",
-    "isort ~=9.0",
     "ruff ~=0.17"
 ]
 prod = [
@@ -47,19 +45,6 @@ prod = [
 [tool.poetry]
 package-mode = false
 
-
-[tool.black]
-line-length = 120
-extend-exclude = "versions"
-skip-string-normalization = true
-
-[tool.isort]
-multi_line_output = 3
-skip = ["versions", "venv"]
-line_length = 120
-include_trailing_comma = true
-profile = "black"
-known_third_party = "celery"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "integration"]
@@ -83,7 +68,7 @@ extend-exclude = [
   "venv",
   "node_modules",
 ]
-fix = true
+fix = false
 unsafe-fixes = false
 
 [tool.ruff.lint]
