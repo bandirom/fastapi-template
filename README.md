@@ -3,7 +3,7 @@
 **Useful links:**
 
 - [FastAPI](https://fastapi.tiangolo.com/)
-- [Poetry dependencies](https://python-poetry.org/docs/managing-dependencies/))
+- [Poetry dependencies](https://python-poetry.org/docs/managing-dependencies/)
 
 ## Installation
 
