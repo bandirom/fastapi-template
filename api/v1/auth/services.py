@@ -3,6 +3,7 @@ import re
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from api.errors import AppError, ErrorCode
 from api.services.security import JwtService, PasswordManager
@@ -49,7 +50,10 @@ class SignUpService:
         return errors
 
     async def create_user(self) -> User:
-        self.data.password = self.password_manager().get_hashed_password(self.data.password)
+        self.data.password = await run_in_threadpool(
+            self.password_manager().get_hashed_password,
+            self.data.password,
+        )
         user = User(**self.data.model_dump(), is_active=True)
         try:
             await self.query.create_user(user)
@@ -72,9 +76,9 @@ class LoginService:
         user = await self.query.get_user_by_email(self.data.username)
         manager = self.password_manager()
         if not user:
-            manager.verify_password(self.data.password, self.dummy_password_hash)
+            await run_in_threadpool(manager.verify_password, self.data.password, self.dummy_password_hash)
             raise AppError(ErrorCode.WRONG_CREDENTIALS)
-        if not manager.verify_password(self.data.password, user.password):
+        if not await run_in_threadpool(manager.verify_password, self.data.password, user.password):
             raise AppError(ErrorCode.WRONG_CREDENTIALS)
         if not user.is_active:
             raise AppError(ErrorCode.NOT_ACTIVE)

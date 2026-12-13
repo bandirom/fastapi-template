@@ -58,7 +58,15 @@ class JwtService:
 
 
 class PasswordManager:
-    password_context = PasswordHash((Argon2Hasher(time_cost=2, memory_cost=19 * 1024, parallelism=1),))
+    password_context = PasswordHash(
+        (
+            Argon2Hasher(
+                time_cost=settings.password.ARGON2_TIME_COST,
+                memory_cost=settings.password.ARGON2_MEMORY_COST_KIB,
+                parallelism=settings.password.ARGON2_PARALLELISM,
+            ),
+        )
+    )
 
     def get_hashed_password(self, password: str) -> str:
         return self.password_context.hash(password)
