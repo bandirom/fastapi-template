@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URI: postgresql+asyncpg://fastapi:postgres_password@localhost:5432/template
+  JWT__SECRET_KEY: ci-access-token-secret-12345678901234567890
+  JWT__REFRESH_SECRET_KEY: ci-refresh-token-secret-12345678901234567890
+
+jobs:
+  tests:
+    name: Testing and linting
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    name: Build container and generate SBOMs for releases
+    needs: tests
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build release container image
+        run: docker build --tag fastapi-template:${GITHUB_SHA} --file docker/Dockerfile .
+      - name: Prepare Poetry lockfile scan input
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir .sbom-poetry-input
+          cp pyproject.toml poetry.lock .sbom-poetry-input/
+      - name: Generate dependency SBOM from Poetry lockfile
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: anchore/sbom-action@v0
+        with:
+          path: ./.sbom-poetry-input
+          format: cyclonedx-json
+          output-file: poetry-lock.cdx.json
+          syft-version: v1.54.1
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Generate container image SBOM
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: anchore/sbom-action@v0
+        with:
+          image: fastapi-template:${{ github.sha }}
+          format: cyclonedx-json
+          output-file: container-image.cdx.json
+          syft-version: v1.54.1
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Create checksums
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: sha256sum poetry-lock.cdx.json container-image.cdx.json > SHA256SUMS.txt
+      - name: Upload SBOM workflow artifacts
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v6
+        with:
+          name: sbom-assets
+          path: |
+            poetry-lock.cdx.json
+            container-image.cdx.json
+            SHA256SUMS.txt
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: sbom-assets
+      - name: Create release and attach SBOMs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              poetry-lock.cdx.json container-image.cdx.json SHA256SUMS.txt \
+              --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes \
+              --verify-tag \
+              poetry-lock.cdx.json container-image.cdx.json SHA256SUMS.txt
+          fi
