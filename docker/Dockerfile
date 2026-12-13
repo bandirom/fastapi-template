@@ -4,14 +4,17 @@ FROM python:${PYTHON_VERSION}-alpine AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=off \
+    PIP_NO_CACHE_DIR=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH" \
     POETRY_VIRTUALENVS_CREATE=false \
     POETRY_NO_INTERACTION=1
 
 WORKDIR /app
 
-RUN apk add --no-cache gcc musl-dev libffi-dev && \
-    pip install poetry setuptools --upgrade
+RUN apk add --no-cache --virtual .build-deps gcc musl-dev libffi-dev && \
+    python -m pip install --no-cache-dir poetry && \
+    python -m venv "$VIRTUAL_ENV"
 
 COPY pyproject.toml poetry.lock ./
 
@@ -24,7 +27,9 @@ ARG PYTHON_VERSION
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
 
 ARG GID=1000
 ARG UID=1000
@@ -34,8 +39,7 @@ RUN apk add --no-cache libffi && \
     addgroup -g $GID -S $USER && \
     adduser -S $USER -G $USER --uid "$UID"
 
-COPY --from=builder /usr/local/lib/python${PYTHON_VERSION}/site-packages/ /usr/local/lib/python${PYTHON_VERSION}/site-packages/
-COPY --from=builder /usr/local/bin/ /usr/local/bin/
+COPY --from=builder /opt/venv /opt/venv
 
 COPY . .
 
