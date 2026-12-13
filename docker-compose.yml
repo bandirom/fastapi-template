@@ -3,14 +3,18 @@ services:
     build:
       context: .
       dockerfile: ./docker/Dockerfile
-    command: ["python", "main.py"]
+    command: ["gunicorn", "-c", "core/gunicorn_conf.py", "main:app"]
     env_file:
       - path: .env
         required: false
     environment:
-      DATABASE_URI: postgresql+asyncpg://develop:develop@db/develop
+      POSTGRES_HOST: db
+      REDIS_URL: redis://redis:6379/0
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "8080:8080"
     volumes:
@@ -19,26 +23,26 @@ services:
     image: postgres:16-alpine
     volumes:
       - postgres_data:/var/lib/postgresql/data/
-    ports:
-      - "5432:5432"
     environment:
-      POSTGRES_USER: develop
-      POSTGRES_PASSWORD: develop
-      POSTGRES_DB: develop
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER" ]
       interval: 50s
       timeout: 5s
       retries: 5
+    ports:
+      - "127.0.0.1:5432:5432"
   redis:
     image: redis:7-alpine
     healthcheck:
       test: [ "CMD", "redis-cli","ping" ]
-      interval: 1m20s
+      interval: 5s
       timeout: 5s
-      retries: 3
+      retries: 5
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
 volumes:
   postgres_data:

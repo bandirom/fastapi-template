@@ -4,61 +4,47 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "fastapi-template"
-version = "0.1.0"
+version = "0.2.0"
 description = "FastAPI template with JWT authentication, async PostgreSQL, and Alembic migrations"
 license = "MIT"
 authors = [
     {name = "Nazarii"}
 ]
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi ~=0.116",
-    "alembic ~=1.16",
-    "sqlalchemy ~=2.0",
-    "pydantic[email] ~=2.11",
-    "pydantic-settings ~=2.9",
-    "uvicorn[standard] ~=0.35",
-    "asyncpg ~=0.30.0",
-    "python-jose ~=3.5",
-    "cryptography ~=44.0",
-    "passlib[bcrypt] ~=1.7",
-    "python-multipart ~=0.0.20",
-    "python-slugify ~=8.0",
-    "httpx ~=0.28"
+    "fastapi ~=0.168",
+    "alembic ~=1.20",
+    "sqlalchemy[asyncio] ~=2.1",
+    "pydantic[email] ~=2.14",
+    "pydantic-settings ~=2.16",
+    "uvicorn[standard] ~=0.56",
+    "asyncpg ~=0.32.0",
+    "PyJWT ~=2.15",
+    "pwdlib[argon2] ~=0.4.2",
+    "redis ~=8.2.0",
+    "python-multipart ~=0.0.34",
+    "python-slugify ~=9.2",
+    "httpx ~=0.29"
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest ~=8.4",
-    "pytest-mock ~=3.14",
-    "pytest-cov ~=6.2",
-    "pytest-asyncio ~=1.1",
-    "black ~=25.1",
-    "isort ~=6.0",
-    "freezegun ~=1.5"
+    "pytest ~=9.2",
+    "pytest-mock ~=3.17",
+    "pytest-cov ~=7.1",
+    "pytest-asyncio ~=1.5",
+    "pytest-freezer ~=0.4.9",
+    "ruff ~=0.17"
 ]
 prod = [
-    "gunicorn ~=23.0"
+    "gunicorn ~=27.0"
 ]
 
 [tool.poetry]
 package-mode = false
 
-
-[tool.black]
-line-length = 120
-extend-exclude = "versions"
-skip-string-normalization = true
-
-[tool.isort]
-multi_line_output = 3
-skip = ["versions", "venv"]
-line_length = 120
-include_trailing_comma = true
-profile = "black"
-known_third_party = "celery"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "integration"]
@@ -72,3 +58,51 @@ norecursedirs = ["docs", "build"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
+
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = [
+  ".venv",
+  "venv",
+  "node_modules",
+]
+fix = false
+unsafe-fixes = false
+
+[tool.ruff.lint]
+select = [
+  "E", # pycodestyle errors
+  "W", # pycodestyle warnings
+  "F", # pyflakes
+  "I", # isort
+  "B", # flake8-bugbear
+  "C4", # flake8-comprehensions
+  "UP", # pyupgrade
+  "N",  # pep8-naming
+]
+
+ignore = [
+  "D",
+]
+
+[tool.ruff.lint.isort]
+case-sensitive = false
+combine-as-imports = true
+force-wrap-aliases = true
+split-on-trailing-comma = true
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "first-party",
+    "local-folder",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+skip-magic-trailing-comma = false
+docstring-code-format = true

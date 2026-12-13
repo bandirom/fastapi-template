@@ -1,18 +1,26 @@
-from api.services.base_router import BaseRouter
+from fastapi import APIRouter, Depends
+
+from api.services.rate_limit import enforce_auth_rate_limit
 from api.v1.auth import views
 
+router = APIRouter(tags=["auth"])
 
-class AuthRouter(BaseRouter):
 
-    def __init__(self):
-        super().__init__()
-        self._router.add_api_route(
-            path='/sign-up',
-            endpoint=views.sign_up_view,
-            methods=['POST'],
-        )
-        self._router.add_api_route(
-            path='/sign-in',
-            endpoint=views.sign_in_view,
-            methods=['POST'],
-        )
+router.add_api_route(
+    "/sign-up",
+    views.sign_up_view,
+    methods=["POST"],
+    dependencies=[Depends(enforce_auth_rate_limit("sign-up", limit=10))],
+)
+router.add_api_route(
+    "/sign-in",
+    views.sign_in_view,
+    methods=["POST"],
+    dependencies=[Depends(enforce_auth_rate_limit("sign-in", limit=5))],
+)
+router.add_api_route(
+    "/refresh",
+    views.refresh_view,
+    methods=["POST"],
+    dependencies=[Depends(enforce_auth_rate_limit("refresh", limit=10))],
+)

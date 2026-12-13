@@ -1,5 +1,4 @@
 import asyncio
-import logging
 from logging.config import fileConfig
 
 from sqlalchemy import pool
@@ -8,6 +7,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 from core import settings
+from db.models import Base
 
 config = context.config
 
@@ -17,9 +17,6 @@ config.set_main_option("sqlalchemy.url", settings.database_uri.unicode_string())
 # This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
-
-# add your model's MetaData object here for 'autogenerate' support
-from db.models import Base
 
 target_metadata = Base.metadata
 

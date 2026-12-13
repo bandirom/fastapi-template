@@ -1,30 +1,12 @@
-from fastapi import status
-
 from .codes import ErrorCode
 
 
-class AppException(Exception):
-    status_code: int
+class AppError(Exception):
+    def __init__(self, error_code: ErrorCode, *, fields: list[dict[str, str]] | None = None):
+        self.error_code = error_code
+        self.fields = fields
+        super().__init__(error_code.message)
 
-    def __init__(self, error_code: ErrorCode):
-        self.code = error_code.code
-        self.detail = error_code.detail
-
-    def to_dict(self) -> dict:
-        return {"code": self.code, "detail": self.detail}
-
-
-class Unauthorized(AppException):
-    status_code = status.HTTP_401_UNAUTHORIZED
-
-
-class Forbidden(AppException):
-    status_code = status.HTTP_403_FORBIDDEN
-
-
-class NotFound(AppException):
-    status_code = status.HTTP_404_NOT_FOUND
-
-
-class ValidationError(AppException):
-    status_code = status.HTTP_400_BAD_REQUEST
+    @property
+    def status_code(self) -> int:
+        return self.error_code.status_code

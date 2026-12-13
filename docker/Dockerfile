@@ -1,4 +1,4 @@
-ARG PYTHON_VERSION=3.13
+ARG PYTHON_VERSION=3.14
 
 FROM python:${PYTHON_VERSION}-alpine AS builder
 
@@ -47,4 +47,4 @@ USER $USER
 
 ENTRYPOINT ["/app/docker/docker-entrypoint.sh"]
 
-CMD ["gunicorn", "-c", "core/gunicorn.conf.py", "main:app"]
+CMD ["gunicorn", "-c", "core/gunicorn_conf.py", "main:app"]

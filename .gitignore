@@ -7,3 +7,4 @@ __pycache__
 .venv
 venv
 letsencrypt
+sbom.cdx.json

@@ -1,17 +1,23 @@
-name: Tests
+name: Reusable tests, quality, and migration checks
 
 on:
-  push:
-    branches:
-      - '*'
+  workflow_call:
+
+permissions:
+  contents: read
 
 env:
-  POETRY_VIRTUALENVS_CREATE: false
-  DATABASE_URI: 'postgresql+asyncpg://fastapi:postgres_password@localhost:5432/template'
+  POSTGRES_USER: fastapi
+  POSTGRES_PASSWORD: postgres_password
+  POSTGRES_DB: template
+  POSTGRES_HOST: localhost
+  POSTGRES_PORT: 5432
+  JWT__SECRET_KEY: ci-access-token-secret-12345678901234567890
+  JWT__REFRESH_SECRET_KEY: ci-refresh-token-secret-12345678901234567890
 
 jobs:
-  tests:
-    name: run pytest
+  pytest:
+    name: Pytest
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -19,7 +25,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U fastapi -d template"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -28,45 +34,53 @@ jobs:
           POSTGRES_USER: fastapi
           POSTGRES_DB: template
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.13'
-      - name: Install dependencies
-        run: |
-          pip install poetry
-          poetry install --extras dev --no-interaction --no-ansi
-      - name: Run pytest
-        run: pytest
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            poetry.lock
+      - name: Install Poetry
+        run: pip install poetry==2.5.2
+      - name: Install project dependencies
+        run: poetry install --extras dev --no-interaction --no-ansi
+      - name: Run tests with coverage
+        run: poetry run pytest --cov=api --cov=core --cov=db --cov-report=term-missing --cov-report=xml
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: ignore
 
-  black:
-    name: run black
+  quality:
+    name: Ruff lint and format
+    needs: pytest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.13'
-      - name: Install Black
-        run: pip install black
-      - name: Check formatting with Black
-        run: black . --check
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            poetry.lock
+      - name: Install Poetry
+        run: pip install poetry==2.5.2
+      - name: Install project dependencies
+        run: poetry install --extras dev --no-interaction --no-ansi
+      - name: Lint with Ruff
+        run: poetry run ruff check . --no-fix
+      - name: Check formatting with Ruff
+        run: poetry run ruff format --check .
 
-  isort:
-    name: run isort
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - name: Install isort
-        run: pip install isort
-      - name: Check import sorting
-        run: isort . --check
-
-  alembic_check:
-    name: run alembic check
+  migrations:
+    name: Alembic migration check
+    needs: pytest
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -74,7 +88,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U fastapi -d template"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -83,15 +97,19 @@ jobs:
           POSTGRES_USER: fastapi
           POSTGRES_DB: template
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.13'
-      - name: Install dependencies
-        run: |
-          pip install poetry
-          poetry install --no-interaction --no-ansi
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            poetry.lock
+      - name: Install Poetry
+        run: pip install poetry==2.5.2
+      - name: Install project dependencies
+        run: poetry install --no-interaction --no-ansi
       - name: Apply migrations
-        run: alembic upgrade head
-      - name: Check migrations
-        run: alembic check
+        run: poetry run alembic upgrade head
+      - name: Check model and migration consistency
+        run: poetry run alembic check

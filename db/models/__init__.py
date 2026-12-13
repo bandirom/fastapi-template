@@ -1,9 +1,4 @@
-from sqlalchemy.ext.asyncio import AsyncAttrs
-from sqlalchemy.orm import DeclarativeBase
+from .base import Base
+from .user import User as User
 
-
-class Base(AsyncAttrs, DeclarativeBase):
-    pass
-
-
-from .user import User
+__all__ = ["Base", "User"]

@@ -1,5 +1,6 @@
 import logging
-from typing import TYPE_CHECKING, AsyncGenerator
+from collections.abc import AsyncGenerator
+from typing import TYPE_CHECKING
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from api.services.dependencies.redis import get_redis
 from api.services.dependencies.session import get_session
 from api.services.security import PasswordManager
 from core import settings
@@ -24,14 +26,23 @@ logger = logging.getLogger(__name__)
 TEST_DB_SUFFIX = "_TEST"
 
 
+class FakeRedis:
+    def __init__(self):
+        self.counters: dict[str, int] = {}
+
+    async def increment_with_expiry(self, key: str, window_seconds: int) -> int:
+        self.counters[key] = self.counters.get(key, 0) + 1
+        return self.counters[key]
+
+
 @pytest.fixture(scope="session")
 def test_db_name() -> str:
-    return settings.database_uri.path.split("/")[-1] + TEST_DB_SUFFIX
+    return settings.postgres.db + TEST_DB_SUFFIX
 
 
 @pytest.fixture(scope="session")
 def test_db_uri() -> str:
-    return settings.database_uri.unicode_string() + TEST_DB_SUFFIX
+    return settings.postgres.build_database_uri(settings.postgres.db + TEST_DB_SUFFIX).unicode_string()
 
 
 async def create_test_database(admin_engine, test_db_name: str):
@@ -46,21 +57,19 @@ async def create_test_database(admin_engine, test_db_name: str):
 async def drop_test_database(admin_engine, test_db_name: str):
     async with admin_engine.begin() as conn:
         await conn.execute(
-            text(
-                f"""
+            text(f"""
             SELECT pg_terminate_backend(pg_stat_activity.pid)
             FROM pg_stat_activity
             WHERE pg_stat_activity.datname = '{test_db_name}'
               AND pid <> pg_backend_pid()
-        """
-            )
+        """)
         )
         await conn.execute(text(f'DROP DATABASE IF EXISTS "{test_db_name}"'))
     logger.debug(f"Database '{test_db_name}' deleted")
 
 
 @pytest.fixture(scope="session")
-async def test_engine(test_db_uri, test_db_name) -> AsyncGenerator["AsyncEngine", None]:
+async def test_engine(test_db_uri, test_db_name) -> AsyncGenerator[AsyncEngine]:
     admin_engine = create_async_engine(
         url=settings.database_uri.unicode_string(),
         echo=True,
@@ -75,7 +84,7 @@ async def test_engine(test_db_uri, test_db_name) -> AsyncGenerator["AsyncEngine"
 
 
 @pytest.fixture(scope="session", autouse=True)
-async def prepare_database(test_engine) -> AsyncGenerator[None, None]:
+async def prepare_database(test_engine) -> AsyncGenerator[None]:
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
@@ -84,7 +93,7 @@ async def prepare_database(test_engine) -> AsyncGenerator[None, None]:
 
 
 @pytest.fixture(scope="function")
-async def db_session(test_engine) -> AsyncGenerator["AsyncSession", None]:
+async def db_session(test_engine) -> AsyncGenerator[AsyncSession]:
     _sessionmaker = async_sessionmaker(bind=test_engine, expire_on_commit=False, autocommit=False, autoflush=False)
     async with test_engine.connect() as connection:
         transaction = await connection.begin()
@@ -94,11 +103,17 @@ async def db_session(test_engine) -> AsyncGenerator["AsyncSession", None]:
 
 
 @pytest.fixture(scope="function")
-async def client(db_session: "AsyncSession") -> AsyncGenerator[AsyncClient, None]:
+async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient]:
+    fake_redis = FakeRedis()
+
     async def override_get_db():
         yield db_session
 
+    async def override_get_redis():
+        return fake_redis
+
     app.dependency_overrides[get_session] = override_get_db
+    app.dependency_overrides[get_redis] = override_get_redis
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
@@ -111,7 +126,7 @@ async def user(db_session):
         "first_name": "Margo",
         "last_name": "Robbie",
         "email": "margo.robbie@email.com",
-        "password": PasswordManager().get_hashed_password('tester26'),
+        "password": PasswordManager().get_hashed_password("tester26"),
         "is_active": True,
     }
 

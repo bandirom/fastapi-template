@@ -1,3 +1,3 @@
-from .routers import AuthRouter
+from .routers import router
 
-__all__ = ['AuthRouter']
+__all__ = ["router"]
